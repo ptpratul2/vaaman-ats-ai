@@ -4,9 +4,7 @@ import frappe
 import requests
 import json
 import re
-from vaaman_ats_ai.api.resume.chunker import chunk_text
-from vaaman_ats_ai.api.resume.embedder import embed_texts
-from vaaman_ats_ai.api.resume.vector_store import add_embeddings
+
 from datetime import datetime
 from vaaman_ats_ai.api.resume.gemini import (
     get_gemini,
@@ -98,6 +96,9 @@ def calculate_experience_years(experiences):
     return round(total_months / 12, 2)
 
 def index_resume(resume_id, resume_text):
+    from vaaman_ats_ai.api.resume.chunker import chunk_text
+    from vaaman_ats_ai.api.resume.embedder import embed_texts
+    from vaaman_ats_ai.api.resume.vector_store import add_embeddings
     # ✅ Step 1: Delete old chunks ONLY for this specific resume document
     frappe.db.delete("Resume Chunk", {"resume_id": resume_id})
     frappe.db.commit()
@@ -267,7 +268,8 @@ def create_resume_from_upload(applicant_data, file_url, job_opening=None, applic
         resume_id=applicant_doc.name,
         resume_text=resume_text,
         queue="long",
-        timeout=300
+        timeout=300,
+        enqueue_after_commit=True,
     )
 
     return applicant_doc.name
