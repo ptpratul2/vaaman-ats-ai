@@ -107,6 +107,20 @@ def _safe_float(value, default):
     except (TypeError, ValueError):
         return float(default)
 
+def _parse_parsed_json(raw):
+    """
+    custom_parsed_json को safely dict में बदलता है।
+    Frontend पर structured object के रूप में भेजने के लिए।
+    """
+    if not raw:
+        return {}
+    if isinstance(raw, (dict, list)):
+        return raw
+    try:
+        return json.loads(raw)
+    except Exception:
+        # invalid JSON — raw string fallback
+        return {"_raw": raw}
 
 def _normalize_text(value):
     if value is None:
@@ -152,6 +166,7 @@ def search_candidates(filters=None):
         has_custom_skills = frappe.db.has_column("Job Applicant", "custom_skills")
         has_current_location = frappe.db.has_column("Job Applicant", "current_location")
         has_custom_location = frappe.db.has_column("Job Applicant", "custom_location")
+        has_custom_parsed_json = frappe.db.has_column("Job Applicant", "custom_parsed_json") 
 
         db_filters = []
         or_filters = []
@@ -197,7 +212,7 @@ def search_candidates(filters=None):
         if applicant_name:
             db_filters.append(["applicant_name", "like", f"%{applicant_name}%"])
 
-        fields = ["name", "applicant_name", "resume_attachment", "email_id", "phone_number", "creation"]
+        fields = ["name", "applicant_name", "resume_attachment", "email_id", "phone_number", "creation", "custom_parsed_json"]
         optional_fields = [
             ("custom_experience_years", has_custom_exp),
             ("custom_total_experience", has_custom_total_exp),
@@ -206,6 +221,7 @@ def search_candidates(filters=None):
             ("custom_degree", has_custom_degree),
             ("current_location", has_current_location),
             ("custom_location", has_custom_location),
+            ("custom_parsed_json", has_custom_parsed_json),
         ]
         fields.extend(field for field, exists in optional_fields if exists)
 
@@ -250,6 +266,7 @@ def search_candidates(filters=None):
                     "creation": row.get("creation"),
                     "name": row.get("name"),
                     "file_name": file_name,
+                    "custom_parsed_json": _parse_parsed_json(row.get("custom_parsed_json")),
                 }
             )
 
